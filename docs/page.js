@@ -146,10 +146,10 @@
   const MOMENTS = [
     [1, 'A GPS jump is ignored'],
     [6, 'An old update is ignored'],
-    [11, 'Dragging stops the camera'],
-    [16, '“Follow bus” brings it back'],
-    [27, 'No signal, so it’s delayed'],
-    [35, 'Still nothing, so it’s offline'],
+    [12, 'Dragging stops the camera'],
+    [17, '“Follow bus” brings it back'],
+    [29, 'No signal, so it’s delayed'],
+    [37, 'Still nothing, so it’s offline'],
     [43, 'Signal returns and it catches up'],
   ];
   $('moments').innerHTML = MOMENTS.map(([at, text]) => `<li><button type="button" data-at="${at}"><span>0:${String(at).padStart(2, '0')}</span>${text}</button></li>`).join('');

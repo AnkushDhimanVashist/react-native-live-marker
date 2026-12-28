@@ -4,6 +4,8 @@ A marker for `react-native-maps` that shows a bus, driver or delivery moving smo
 
 **[Live demo, videos and sample code](https://ankushdhimanvashist.github.io/react-native-live-marker/)**
 
+![A bus marker gliding along a street and turning the corner, while red dots show each raw GPS position](https://ankushdhimanvashist.github.io/react-native-live-marker/media/demo.gif)
+
 ```tsx
 <LiveMarker position={gpsUpdate} route={routeCoords} staleAfter={30} />
 ```
@@ -101,6 +103,18 @@ useEffect(() => {
 <LiveMarker ref={bus} />;
 ```
 
+### Many vehicles
+
+Give each one its own marker and a steady `key`:
+
+```tsx
+{vehicles.map((v) => (
+  <LiveMarker key={v.id} title={v.name} position={v.position} />
+))}
+```
+
+With 100 moving at once, the map drew 60 frames a second on an iPhone simulator and about 42 on an Android emulator. Phones will differ, so try it on the slowest one you support.
+
 ## `<LiveMarker>`
 
 It also takes any `react-native-maps` `Marker` prop except `coordinate`, `rotation` and `draggable`.
@@ -114,7 +128,7 @@ It also takes any `react-native-maps` `Marker` prop except `coordinate`, `rotati
 | `children` | an arrow | Your icon, or a function given `{ status }`. |
 | `provider` | | Pass `"google"` if your `MapView` uses it on iOS. |
 | `mapHeading` | `0` | Map rotation in degrees. See [Apple Maps](#apple-maps). |
-| `maxFps` | `60` | Lower it when showing many vehicles. |
+| `maxFps` | `60` | Most moves a second. Lower it to do less work for each vehicle. |
 | `onStatusChange` | | `(status, { lastFixAt })` |
 | `onMove` | | Called on each animated frame with position and heading. |
 | `onReject` | | `(reason, update)` when an update is ignored. |
@@ -162,23 +176,21 @@ track.status(Date.now()); // 'live' | 'delayed' | 'offline'
 
 Apple Maps can't rotate markers, so the library rotates the icon inside instead. That icon doesn't turn with the map. Either set `rotateEnabled={false}` on the `MapView` or pass the current map heading as `mapHeading`. The `image` and `icon` props can't be rotated there, so use `children`.
 
-## Development
+## Example app
 
 ```sh
-npm install --legacy-peer-deps
-npm test
-npm run build
-
 cd example
 npm install
 npx expo start
 ```
 
-The project page is in `docs`. Run `npm run docs` after changing `VehicleTrack` to update its demo.
-
-The example simulates a bus with noisy GPS. Its buttons drop the signal, send a GPS jump and send an old update.
+It simulates a bus with noisy GPS. Its buttons drop the signal, send a GPS jump and send an old update.
 
 "Use my location" follows your phone's real GPS instead. Walk or drive with it to see how the marker feels, but let a passenger hold the phone.
+
+## Contributing
+
+See [CONTRIBUTING.md](https://github.com/AnkushDhimanVashist/react-native-live-marker/blob/main/CONTRIBUTING.md) to set the project up, and [CHANGELOG.md](https://github.com/AnkushDhimanVashist/react-native-live-marker/blob/main/CHANGELOG.md) for what changed in each version.
 
 ## License
 

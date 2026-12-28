@@ -18,7 +18,7 @@
     "type": "git",
     "url": "git+https://github.com/AnkushDhimanVashist/react-native-live-marker.git"
   },
-  "homepage": "https://github.com/AnkushDhimanVashist/react-native-live-marker#readme",
+  "homepage": "https://ankushdhimanvashist.github.io/react-native-live-marker/",
   "bugs": "https://github.com/AnkushDhimanVashist/react-native-live-marker/issues",
   "sideEffects": false,
   "main": "lib/index.js",

@@ -77,6 +77,7 @@
       <thead><tr><th scope="col">Your app receives</th><th scope="col">People see</th></tr></thead>
       <tbody>
         <tr><th scope="row">One update every few seconds</th><td>A steady glide. The marker learns how often updates arrive and paces itself to match.</td></tr>
+        <tr><th scope="row">Updates at uneven times</th><td>It paces itself by the last few gaps, so one odd gap doesn’t make it stop and start.</td></tr>
         <tr><th scope="row">Points on either side of a corner</th><td>The vehicle goes round the corner instead of through the buildings, if you pass a <code>route</code>.</td></tr>
         <tr><th scope="row">A point three kilometres away</th><td>Nothing. One impossible point is ignored. If the next one agrees, the marker moves there.</td></tr>
         <tr><th scope="row">Old or repeated updates after a reconnect</th><td>Nothing. The vehicle never drives backwards to an older position.</td></tr>
@@ -89,7 +90,7 @@
 
   <section class="videos" id="videos">
     <h2>In a real app, on both platforms</h2>
-    <p class="intro">Recorded from the <a href="https://github.com/AnkushDhimanVashist/react-native-live-marker/tree/main/example">example app</a>, which simulates a bus with noisy GPS. The red dot is each raw position.</p>
+    <p class="intro">Recorded from the <a href="https://github.com/AnkushDhimanVashist/react-native-live-marker/tree/main/example">example app</a>, which simulates a bus with noisy GPS. The red dot is each raw position. The app can also follow your own phone’s GPS, so you can try it on a walk.</p>
     <div class="clips">
       <figure>
         <video id="ios" src="media/ios.mp4" poster="media/ios.jpg" muted loop playsinline controls preload="metadata"></video>
@@ -142,7 +143,8 @@
       <button role="tab" id="t1" aria-controls="p1" aria-selected="true">Full screen</button>
       <button role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Socket updates</button>
       <button role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Your own icon</button>
-      <button role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1">Another map library</button>
+      <button role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1">Many vehicles</button>
+      <button role="tab" id="t5" aria-controls="p5" aria-selected="false" tabindex="-1">Another map library</button>
     </div>
     <div role="tabpanel" id="p1" aria-labelledby="t1" tabindex="0">
       <p>A map that follows the bus, shows its status and offers a button to follow again after a drag.</p>
@@ -224,8 +226,25 @@ export function SocketBus({ socket, routeCoords }: Props) {
 &lt;/LiveMarker&gt;</code></pre>
     </div>
     <div role="tabpanel" id="p4" aria-labelledby="t4" tabindex="0" hidden>
+      <p>Give each vehicle its own marker and a steady <code>key</code>. With 100 moving at once, we measured 60 frames a second on an iPhone simulator and about 42 on an Android emulator. Phones will differ, so try it on the slowest one you support.</p>
+      <pre><button type="button" data-copy="c4">Copy</button><code id="c4">import { LiveMarker, type PositionUpdate } from 'react-native-live-marker';
+
+type Vehicle = { id: string; name: string; position: PositionUpdate };
+
+// Render this inside your MapView.
+export function Fleet({ vehicles }: { vehicles: Vehicle[] }) {
+  return vehicles.map((vehicle) =&gt; (
+    &lt;LiveMarker
+      key={vehicle.id}
+      title={vehicle.name}
+      position={vehicle.position}
+    /&gt;
+  ));
+}</code></pre>
+    </div>
+    <div role="tabpanel" id="p5" aria-labelledby="t5" tabindex="0" hidden>
       <p>The logic works on its own. You pass the time in and draw the result yourself, which is how the demo on this page works.</p>
-      <pre><button type="button" data-copy="c4">Copy</button><code id="c4">import { VehicleTrack } from 'react-native-live-marker';
+      <pre><button type="button" data-copy="c5">Copy</button><code id="c5">import { VehicleTrack } from 'react-native-live-marker';
 
 const track = new VehicleTrack({ staleAfter: 30 });
 track.setRoute(routeCoords);
@@ -250,7 +269,7 @@ const status = track.status(Date.now()); // 'live' | 'delayed' | 'offline'</code
       <div><dt>onStatusChange</dt><dd>Called with “live”, “delayed” or “offline”, and the time of the last fix.</dd></div>
       <div><dt>onMove</dt><dd>Called on each frame. Pass <code>follow.onMove</code> to keep the camera on the vehicle.</dd></div>
       <div><dt>onReject</dt><dd>Called with the reason when an update is ignored. Useful in logs.</dd></div>
-      <div><dt>maxFps</dt><dd>60 by default. Lower it when you show many vehicles.</dd></div>
+      <div><dt>maxFps</dt><dd>The most moves a second, 60 by default. Lower it to do less work for each vehicle.</dd></div>
       <div><dt>provider</dt><dd>Pass “google” if your map uses Google Maps on iOS.</dd></div>
     </dl>
   </section>
@@ -267,7 +286,7 @@ const status = track.status(Date.now()); // 'live' | 'delayed' | 'offline'</code
 </main>
 
 <footer>
-  <p>Made by <a href="https://github.com/AnkushDhimanVashist">Ankush Dhiman Vashist</a>. Free to use under the MIT license.</p>
+  <p>Made by <a href="https://github.com/AnkushDhimanVashist">Ankush Dhiman Vashist</a>. Free to use under the MIT license. <a href="https://github.com/AnkushDhimanVashist/react-native-live-marker/blob/main/CHANGELOG.md">See what’s changed</a>.</p>
 </footer>
 
 <script src="vehicle-track.js"></script>
