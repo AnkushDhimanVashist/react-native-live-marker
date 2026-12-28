@@ -14,6 +14,12 @@
     "map"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AnkushDhimanVashist/react-native-live-marker.git"
+  },
+  "homepage": "https://github.com/AnkushDhimanVashist/react-native-live-marker#readme",
+  "bugs": "https://github.com/AnkushDhimanVashist/react-native-live-marker/issues",
   "sideEffects": false,
   "main": "lib/index.js",
   "module": "lib/index.js",
