@@ -1,0 +1,62 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  library:
+    name: Library (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: locked versions
+          - name: oldest supported versions
+            packages: >-
+              react@18.3.1 react-test-renderer@18.3.1 react-native@0.76.0 react-native-maps@1.20.1
+              @types/react@18.3.12 @types/react-test-renderer@18.3.0
+          - name: newest react-native-maps
+            packages: react-native-maps@latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - if: matrix.packages
+        run: npm install --no-save --legacy-peer-deps ${{ matrix.packages }}
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  project:
+    name: Example app and page
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            example/package-lock.json
+      - run: npm ci --legacy-peer-deps
+      - run: npm ci
+        working-directory: example
+      - run: npx tsc --noEmit
+        working-directory: example
+      - name: Check that the page's demo matches the source
+        run: |
+          npm run docs
+          git diff --exit-code docs/vehicle-track.js
