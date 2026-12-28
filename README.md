@@ -178,6 +178,8 @@ The project page is in `docs`. Run `npm run docs` after changing `VehicleTrack` 
 
 The example simulates a bus with noisy GPS. Its buttons drop the signal, send a GPS jump and send an old update.
 
+"Use my location" follows your phone's real GPS instead. Walk or drive with it to see how the marker feels, but let a passenger hold the phone.
+
 ## License
 
 MIT
