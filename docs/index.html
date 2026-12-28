@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>react-native-live-marker: smooth live vehicles for react-native-maps</title>
+<meta name="description" content="A marker for react-native-maps that shows a bus, driver or delivery moving smoothly, and says when its location is old.">
+<meta name="theme-color" content="#ffc20e">
+<meta property="og:title" content="react-native-live-marker">
+<meta property="og:description" content="Smooth live vehicle markers for react-native-maps.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%230b57d0'/%3E%3Cpath d='M20 8l9 21-9-5-9 5z' fill='white'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/overpass-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#start">Skip to setup</a>
+
+<header class="hero">
+  <div class="pitch">
+    <p class="name">react-native-live-marker</p>
+    <h1>A bus marker that moves like a bus</h1>
+    <p class="lede">GPS updates arrive seconds apart, late, or in the wrong place. This turns them into one vehicle gliding along the road on <code>react-native-maps</code>, and tells people when its location is old.</p>
+    <div class="install">
+      <code id="install-command">npm install react-native-live-marker</code>
+      <button type="button" data-copy="install-command">Copy</button>
+    </div>
+    <nav aria-label="Project">
+      <a href="#start">Set it up</a>
+      <a href="#videos">Watch the videos</a>
+      <a href="https://github.com/AnkushDhimanVashist/react-native-live-marker">GitHub</a>
+      <a href="https://www.npmjs.com/package/react-native-live-marker">npm</a>
+    </nav>
+  </div>
+
+  <section class="demo" aria-label="Live demo">
+    <div class="map">
+      <svg id="map" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Street map with a bus moving around a route">
+        <rect x="-900" y="-900" width="2700" height="2700" class="land"/>
+        <path class="park" d="M438 378h104v124H438zM738 218h180v124H790zM200 -40h200v222H200z"/>
+        <path class="water" d="M-60 560C90 590 90 800 330 806S700 870 960 800"/>
+        <g id="roads"></g>
+        <path id="route" class="route"/>
+        <g id="raw" class="raw"><circle r="9"/><path id="raw-cross" d="M-15-15 15 15M15-15-15 15"/></g>
+        <g id="bus" class="bus" data-status="offline"><circle r="22"/><path d="M0-13 9 8 0 4-9 8z"/></g>
+      </svg>
+      <p class="status" id="status" data-status="live"><strong>Live</strong>, <span></span></p>
+      <ul class="legend">
+        <li><i class="key-bus"></i>LiveMarker</li>
+        <li><i class="key-raw"></i>What the GPS sent</li>
+      </ul>
+    </div>
+    <div class="controls">
+      <button type="button" id="signal">Lose signal</button>
+      <button type="button" id="jump">Send a GPS jump</button>
+      <button type="button" id="old">Send an old update</button>
+      <button type="button" id="pause">Pause</button>
+      <label>An update every <output id="gap-value">4 s</output>
+        <input id="gap" type="range" min="1" max="8" value="4"></label>
+      <p id="log" aria-live="polite">This runs the library’s own code. Try to break it.</p>
+    </div>
+  </section>
+</header>
+
+<main>
+  <section class="handles">
+    <h2>What happens when the GPS misbehaves</h2>
+    <table>
+      <thead><tr><th scope="col">Your app receives</th><th scope="col">People see</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">One update every few seconds</th><td>A steady glide. The marker learns how often updates arrive and paces itself to match.</td></tr>
+        <tr><th scope="row">Points on either side of a corner</th><td>The vehicle goes round the corner instead of through the buildings, if you pass a <code>route</code>.</td></tr>
+        <tr><th scope="row">A point three kilometres away</th><td>Nothing. One impossible point is ignored. If the next one agrees, the marker moves there.</td></tr>
+        <tr><th scope="row">Old or repeated updates after a reconnect</th><td>Nothing. The vehicle never drives backwards to an older position.</td></tr>
+        <tr><th scope="row">Wobbling points from a parked vehicle</th><td>It keeps facing the way it parked.</td></tr>
+        <tr><th scope="row">No updates at all</th><td>The status changes to delayed, then offline, based on the age of the last fix.</td></tr>
+        <tr><th scope="row">A finger dragging the map</th><td>The camera stops following, until they ask it to follow again.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="videos" id="videos">
+    <h2>In a real app, on both platforms</h2>
+    <p class="intro">Recorded from the <a href="https://github.com/AnkushDhimanVashist/react-native-live-marker/tree/main/example">example app</a>, which simulates a bus with noisy GPS. The red dot is each raw position.</p>
+    <div class="clips">
+      <figure>
+        <video id="ios" src="media/ios.mp4" poster="media/ios.jpg" muted loop playsinline controls preload="metadata"></video>
+        <figcaption>
+          <h3>Following the road</h3>
+          <p>Apple Maps on the iPhone simulator. The bus turns the corner while the camera keeps up.</p>
+        </figcaption>
+      </figure>
+      <figure>
+        <video id="android" src="media/android.mp4" poster="media/android.jpg" muted loop playsinline controls preload="metadata"></video>
+        <figcaption>
+          <h3>Coping with bad data</h3>
+          <p>Google Maps on the Android emulator. Pick a moment:</p>
+          <ul class="moments" id="moments"></ul>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="start" id="start">
+    <h2>Set it up</h2>
+    <ol class="steps">
+      <li>
+        <h3>Install it</h3>
+        <p>You need React 18.3.1, React Native 0.76 and <code>react-native-maps</code> 1.20, or later. There is no native code to link.</p>
+        <pre><code>npm install react-native-live-marker react-native-maps</code></pre>
+      </li>
+      <li>
+        <h3>Send the time of each GPS fix</h3>
+        <p>Use the moment the phone got the fix, not when your server sent it. Without it, a ten-minute-old position looks live.</p>
+        <pre><code>{
+  latitude: 28.6139,
+  longitude: 77.209,
+  timestamp: 1767225600000,
+}</code></pre>
+      </li>
+      <li>
+        <h3>Put the marker on your map</h3>
+        <p>Pass the latest update. Everything else is optional.</p>
+        <pre><code>&lt;MapView style={{ flex: 1 }}&gt;
+  &lt;LiveMarker position={gpsUpdate} route={routeCoords} /&gt;
+&lt;/MapView&gt;</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section class="samples">
+    <h2>Sample code</h2>
+    <div class="tabs" role="tablist" aria-label="Samples">
+      <button role="tab" id="t1" aria-controls="p1" aria-selected="true">Full screen</button>
+      <button role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Socket updates</button>
+      <button role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Your own icon</button>
+      <button role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1">Another map library</button>
+    </div>
+    <div role="tabpanel" id="p1" aria-labelledby="t1" tabindex="0">
+      <p>A map that follows the bus, shows its status and offers a button to follow again after a drag.</p>
+      <pre><button type="button" data-copy="c1">Copy</button><code id="c1">import { useRef, useState } from 'react';
+import { Button, Text } from 'react-native';
+import MapView, { Polyline } from 'react-native-maps';
+import {
+  LiveMarker,
+  useFollowCamera,
+  type LatLng,
+  type LiveStatus,
+  type PositionUpdate,
+} from 'react-native-live-marker';
+
+type Props = { gpsUpdate: PositionUpdate | null; routeCoords: LatLng[] };
+
+export function TrackBus({ gpsUpdate, routeCoords }: Props) {
+  const map = useRef&lt;MapView&gt;(null);
+  const follow = useFollowCamera(map);
+  const [status, setStatus] = useState&lt;LiveStatus&gt;('offline');
+
+  return (
+    &lt;&gt;
+      &lt;MapView ref={map} style={{ flex: 1 }} {...follow.mapProps}&gt;
+        &lt;Polyline coordinates={routeCoords} /&gt;
+        &lt;LiveMarker
+          position={gpsUpdate}
+          route={routeCoords}
+          staleAfter={30}
+          onStatusChange={setStatus}
+          onMove={follow.onMove}
+        /&gt;
+      &lt;/MapView&gt;
+      &lt;Text&gt;Bus is {status}&lt;/Text&gt;
+      {!follow.following &amp;&amp; (
+        &lt;Button title="Follow bus" onPress={follow.recenter} /&gt;
+      )}
+    &lt;/&gt;
+  );
+}</code></pre>
+    </div>
+    <div role="tabpanel" id="p2" aria-labelledby="t2" tabindex="0" hidden>
+      <p>Push updates straight to the marker, so the screen around it doesn’t re-render. Any source works: Socket.IO, Firebase or polling.</p>
+      <pre><button type="button" data-copy="c2">Copy</button><code id="c2">import { useEffect, useRef } from 'react';
+import type { Socket } from 'socket.io-client';
+import {
+  LiveMarker,
+  type LatLng,
+  type LiveMarkerRef,
+  type PositionUpdate,
+} from 'react-native-live-marker';
+
+type Props = { socket: Socket; routeCoords: LatLng[] };
+
+// Render this inside your MapView.
+export function SocketBus({ socket, routeCoords }: Props) {
+  const bus = useRef&lt;LiveMarkerRef&gt;(null);
+
+  useEffect(() =&gt; {
+    const onLocation = (update: PositionUpdate) =&gt; bus.current?.push(update);
+    socket.on('location', onLocation);
+    return () =&gt; {
+      socket.off('location', onLocation);
+    };
+  }, [socket]);
+
+  return &lt;LiveMarker ref={bus} route={routeCoords} /&gt;;
+}</code></pre>
+    </div>
+    <div role="tabpanel" id="p3" aria-labelledby="t3" tabindex="0" hidden>
+      <p>Draw the icon pointing up. The library rotates it, and gives you the status so you can fade it when the location is old.</p>
+      <pre><button type="button" data-copy="c3">Copy</button><code id="c3">&lt;LiveMarker position={gpsUpdate}&gt;
+  {({ status }) =&gt; (
+    &lt;Image
+      source={require('./bus.png')}
+      style={{ width: 40, height: 40, opacity: status === 'live' ? 1 : 0.5 }}
+    /&gt;
+  )}
+&lt;/LiveMarker&gt;</code></pre>
+    </div>
+    <div role="tabpanel" id="p4" aria-labelledby="t4" tabindex="0" hidden>
+      <p>The logic works on its own. You pass the time in and draw the result yourself, which is how the demo on this page works.</p>
+      <pre><button type="button" data-copy="c4">Copy</button><code id="c4">import { VehicleTrack } from 'react-native-live-marker';
+
+const track = new VehicleTrack({ staleAfter: 30 });
+track.setRoute(routeCoords);
+
+// When an update arrives
+track.push(update, Date.now());
+
+// On every frame
+const bus = track.sample(Date.now()); // { latitude, longitude, heading, moving }
+const status = track.status(Date.now()); // 'live' | 'delayed' | 'offline'</code></pre>
+    </div>
+  </section>
+
+  <section class="props">
+    <h2>The props you’ll use most</h2>
+    <p class="intro"><code>LiveMarker</code> also takes the usual <code>Marker</code> props. The <a href="https://github.com/AnkushDhimanVashist/react-native-live-marker#livemarker">README lists every option</a>, including the tuning ones.</p>
+    <dl>
+      <div><dt>position</dt><dd>The latest update. Nothing is drawn until the first valid one.</dd></div>
+      <div><dt>route</dt><dd>Coordinates of the road to follow. Loops and out-and-back routes work.</dd></div>
+      <div><dt>staleAfter</dt><dd>Seconds until the status is “delayed”. The default is 30.</dd></div>
+      <div><dt>offlineAfter</dt><dd>Seconds until it is “offline”. The default is four times <code>staleAfter</code>.</dd></div>
+      <div><dt>onStatusChange</dt><dd>Called with “live”, “delayed” or “offline”, and the time of the last fix.</dd></div>
+      <div><dt>onMove</dt><dd>Called on each frame. Pass <code>follow.onMove</code> to keep the camera on the vehicle.</dd></div>
+      <div><dt>onReject</dt><dd>Called with the reason when an update is ignored. Useful in logs.</dd></div>
+      <div><dt>maxFps</dt><dd>60 by default. Lower it when you show many vehicles.</dd></div>
+      <div><dt>provider</dt><dd>Pass “google” if your map uses Google Maps on iOS.</dd></div>
+    </dl>
+  </section>
+
+  <section class="know">
+    <h2>Before you ship it</h2>
+    <ul>
+      <li><strong>The marker runs about one update behind.</strong> It glides to each fix after receiving it and never guesses ahead.</li>
+      <li><strong>Parked vehicles must keep sending.</strong> A new timestamp is what keeps them live.</li>
+      <li><strong>Apple Maps can’t rotate markers.</strong> The library turns the icon instead, so set <code>rotateEnabled={false}</code> or pass <code>mapHeading</code>.</li>
+      <li><strong>This is an early release.</strong> If something looks wrong on your phone, <a href="https://github.com/AnkushDhimanVashist/react-native-live-marker/issues">open an issue</a>.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Made by <a href="https://github.com/AnkushDhimanVashist">Ankush Dhiman Vashist</a>. Free to use under the MIT license.</p>
+</footer>
+
+<script src="vehicle-track.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

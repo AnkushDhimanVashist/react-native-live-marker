@@ -2,6 +2,8 @@
 
 A marker for `react-native-maps` that shows a bus, driver or delivery moving smoothly, and says honestly when its location is old.
 
+**[Live demo, videos and sample code](https://ankushdhimanvashist.github.io/react-native-live-marker/)**
+
 ```tsx
 <LiveMarker position={gpsUpdate} route={routeCoords} staleAfter={30} />
 ```
@@ -171,6 +173,8 @@ cd example
 npm install
 npx expo start
 ```
+
+The project page is in `docs`. Run `npm run docs` after changing `VehicleTrack` to update its demo.
 
 The example simulates a bus with noisy GPS. Its buttons drop the signal, send a GPS jump and send an old update.
 
