@@ -4,7 +4,7 @@ import { AppState, Platform } from 'react-native';
 import type MapView from 'react-native-maps';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LiveMarker, useFollowCamera, type FollowCamera, type LiveMarkerRef } from '../src';
-import { setCoordinates } from './mocks/react-native-maps';
+import { drawnAt } from './mocks/react-native-maps';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -21,7 +21,11 @@ const render = (element: React.ReactElement) =>
     if (tree) tree.update(element);
     else tree = create(element);
   });
-const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+/** One act per frame, as React would otherwise merge every frame into one render. */
+const advance = (ms: number) => {
+  const step = ms <= 10_000 ? 16 : ms;
+  for (let left = ms; left > 0; left -= step) act(() => vi.advanceTimersByTime(Math.min(step, left)));
+};
 const marker = () => tree.root.findByType('Marker' as never);
 
 beforeEach(() => {
@@ -29,7 +33,7 @@ beforeEach(() => {
   // Node has no frames. These run on the fake timers at about 60 fps.
   vi.stubGlobal('requestAnimationFrame', (tick: () => void) => setTimeout(tick, 16));
   vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id));
-  setCoordinates.mockClear();
+  drawnAt.mockClear();
   Platform.OS = 'ios';
 });
 afterEach(() => {
@@ -51,24 +55,35 @@ describe('LiveMarker', () => {
     advance(5000);
     render(<LiveMarker position={here(0.0005, 5)} />);
     advance(2000);
-    const longitudes = setCoordinates.mock.calls.map(([c]) => c.longitude);
+    const longitudes = drawnAt.mock.calls.map(([c]) => c.longitude);
     expect(longitudes.length).toBeGreaterThan(50);
     expect(longitudes.some((l) => l > 77.2001 && l < 77.2004)).toBe(true);
     advance(5000);
-    expect(setCoordinates.mock.lastCall![0].longitude).toBeCloseTo(77.2005, 6);
-    const settled = setCoordinates.mock.calls.length;
+    expect(drawnAt.mock.lastCall![0].longitude).toBeCloseTo(77.2005, 6);
+    const settled = drawnAt.mock.calls.length;
     advance(5000);
-    expect(setCoordinates.mock.calls.length).toBe(settled);
+    expect(drawnAt.mock.calls.length).toBe(settled);
+  });
+
+  it('does not redraw the icon on every frame', () => {
+    const Icon = vi.fn(() => null);
+    const icon = () => <Icon />;
+    render(<LiveMarker position={here()}>{icon}</LiveMarker>);
+    advance(5000);
+    Icon.mockClear();
+    render(<LiveMarker position={here(0.0005, 5)}>{icon}</LiveMarker>);
+    advance(3000);
+    expect(Icon).not.toHaveBeenCalled();
   });
 
   it('respects maxFps', () => {
     render(<LiveMarker position={here()} maxFps={10} />);
     advance(5000);
-    setCoordinates.mockClear();
+    drawnAt.mockClear();
     render(<LiveMarker position={here(0.0005, 5)} maxFps={10} />);
     advance(1000);
-    expect(setCoordinates.mock.calls.length).toBeLessThanOrEqual(12);
-    expect(setCoordinates.mock.calls.length).toBeGreaterThan(6);
+    expect(drawnAt.mock.calls.length).toBeLessThanOrEqual(12);
+    expect(drawnAt.mock.calls.length).toBeGreaterThan(6);
   });
 
   it('reports each status once as the position ages', () => {

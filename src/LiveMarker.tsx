@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
   type ComponentProps,
@@ -12,7 +13,7 @@ import { AppState, Platform, View } from 'react-native';
 import { Marker, type MapMarker } from 'react-native-maps';
 
 import { DefaultVehicle } from './DefaultVehicle';
-import { angleDelta, normalizeAngle, type LatLng } from './geo';
+import { normalizeAngle, type LatLng } from './geo';
 import {
   VehicleTrack,
   toMillis,
@@ -60,8 +61,6 @@ export interface LiveMarkerRef {
   getMarker(): MapMarker | null;
 }
 
-/** Re-rendering for less than this is invisible. */
-const MIN_ROTATION_STEP = 1;
 /** Long enough for an icon image to load before the marker is frozen as a bitmap. */
 const REDRAW_MS = 1000;
 
@@ -100,8 +99,6 @@ export const LiveMarker = forwardRef<LiveMarkerRef, LiveMarkerProps>(function Li
   // The frame loop and timers outlive a render, so they read the latest props here.
   const latest = useRef({ maxFps, onMove, onReject });
   latest.current = { maxFps, onMove, onReject };
-  const current = useRef<TrackSample | null>(null);
-  const drawnHeading = useRef<number | null>(null);
   const frame = useRef<number | null>(null);
   const lastFrameAt = useRef(0);
 
@@ -120,16 +117,11 @@ export const LiveMarker = forwardRef<LiveMarkerRef, LiveMarkerProps>(function Li
   const draw = useCallback(() => {
     const sample = track.sample(Date.now());
     if (!sample) return false;
-    current.current = sample;
-    const shown = drawnHeading.current;
-    if (shown === null || Math.abs(angleDelta(shown, sample.heading)) >= MIN_ROTATION_STEP) {
-      drawnHeading.current = sample.heading;
-      setDrawn(sample);
-    }
-    // Position changes every frame, so it bypasses React. It also avoids the
-    // native animateMarkerToCoordinate, which on Apple Maps rounds durations
-    // down to whole seconds.
-    marker.current?.setCoordinates(sample);
+    // Moving through props works in every react-native-maps version. Its marker
+    // commands do not: setCoordinates is missing from older versions, and
+    // animateMarkerToCoordinate from Google Maps on iOS. Only this component
+    // re-renders, not its parent or the icon.
+    setDrawn(sample);
     latest.current.onMove?.(sample);
     return sample.moving;
   }, [track]);
@@ -238,12 +230,13 @@ export const LiveMarker = forwardRef<LiveMarkerRef, LiveMarkerProps>(function Li
     return () => clearTimeout(timer);
   }, [status, visible]);
 
-  if (!drawn) return null;
+  const hasImage = Boolean(markerProps.image || markerProps.icon);
+  const content = useMemo(() => {
+    if (typeof children === 'function') return children({ status });
+    return children ?? (hasImage ? null : <DefaultVehicle status={status} />);
+  }, [children, status, hasImage]);
 
-  const content =
-    typeof children === 'function'
-      ? children({ status })
-      : (children ?? (markerProps.image || markerProps.icon ? null : <DefaultVehicle status={status} />));
+  if (!drawn) return null;
 
   // Apple Maps has no marker rotation, so the contents are rotated instead.
   // Google Maps rotates the marker itself, flat on the map.
@@ -255,7 +248,7 @@ export const LiveMarker = forwardRef<LiveMarkerRef, LiveMarkerProps>(function Li
       flat
       {...markerProps}
       ref={marker}
-      coordinate={current.current ?? drawn}
+      coordinate={{ latitude: drawn.latitude, longitude: drawn.longitude }}
       rotation={rotatesNatively ? drawn.heading : 0}
       tracksViewChanges={tracksViewChanges ?? redrawing}
     >

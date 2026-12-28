@@ -23,6 +23,8 @@ npm install react-native-live-marker react-native-maps
 
 Set up `react-native-maps` as its own documentation describes.
 
+Needs React 18.3.1 or later, React Native 0.76 or later and `react-native-maps` 1.20 or later.
+
 ## Use
 
 ```tsx
