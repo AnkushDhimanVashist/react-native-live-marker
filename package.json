@@ -1,6 +1,6 @@
 {
   "name": "react-native-live-marker",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Smooth live vehicle markers for react-native-maps: route following, GPS clean-up, live/delayed/offline status and a follow camera.",
   "keywords": [
     "react-native",

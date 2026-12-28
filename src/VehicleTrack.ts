@@ -83,6 +83,8 @@ const FIRST_DURATION = 1000;
 const MIN_DURATION = 300;
 /** Updates closer together than this are a burst after a reconnect, not a cadence. */
 const BURST_MS = 200;
+/** How many gaps between updates to judge the usual pace by. */
+const GAP_COUNT = 5;
 /** Fix times further ahead than this are a clock problem, not a real time. */
 const FUTURE_TOLERANCE = 10_000;
 const UNKNOWN_ACCURACY = 20;
@@ -121,7 +123,8 @@ export class VehicleTrack {
   private last: Fix | null = null;
   private suspect: Fix | null = null;
   private lastArrival: number | null = null;
-  private interval: number | null = null;
+  /** The last few gaps between updates, oldest first. */
+  private gaps: number[] = [];
 
   private path: Polyline | null = null;
   private pathStart = 0;
@@ -359,13 +362,13 @@ export class VehicleTrack {
     const { maxDuration = 15_000 } = this.options;
     const gap = this.lastArrival === null ? null : now - this.lastArrival;
     this.lastArrival = now;
-    if (gap !== null && gap >= BURST_MS) {
-      const usable = Math.min(gap, maxDuration);
-      if (this.interval === null) this.interval = usable;
-      // One long silence says nothing about the normal cadence.
-      else this.interval += 0.3 * (Math.min(usable, this.interval * 2) - this.interval);
-    }
-    const wanted = this.interval === null ? FIRST_DURATION : this.interval * 1.1;
+    if (gap !== null && gap >= BURST_MS) this.gaps = [...this.gaps, gap].slice(-GAP_COUNT);
+    // The median adapts within a few updates and shrugs off one long silence. Of
+    // two gaps it takes the longer, as apps often start with a saved position
+    // and a live one in quick succession.
+    const sorted = [...this.gaps].sort((a, b) => a - b);
+    const usual = sorted[Math.floor(sorted.length / 2)];
+    const wanted = usual === undefined ? FIRST_DURATION : usual * 1.1;
     return Math.max(MIN_DURATION, Math.min(maxDuration, wanted));
   }
 }

@@ -68,6 +68,36 @@ describe('movement', () => {
     }
   });
 
+  /** The share of each gap between updates that the vehicle spends standing still. */
+  const idleShares = (seconds: number[]) => {
+    const track = new VehicleTrack();
+    return seconds.slice(0, -1).map((from, i) => {
+      track.push(fix(from * 10, 0, from), T0 + from * 1000);
+      let idle = 0;
+      let total = 0;
+      for (let t = from * 1000; t < seconds[i + 1]! * 1000; t += 16) {
+        total++;
+        if (!track.sample(T0 + t)!.moving) idle++;
+      }
+      return idle / total;
+    });
+  };
+
+  it('learns the pace quickly when the first two updates come close together', () => {
+    const shares = idleShares([0, 0.5, 5.5, 10.5, 15.5, 20.5, 25.5]);
+    expect(Math.max(...shares.slice(2))).toBe(0);
+  });
+
+  it('adapts within a few updates when they become less frequent', () => {
+    const shares = idleShares([0, 1, 2, 3, 4, 5, 6, 11, 16, 21, 26, 31, 36]);
+    expect(Math.max(...shares.slice(-3))).toBe(0);
+  });
+
+  it('keeps its pace after one long silence', () => {
+    const shares = idleShares([0, 5, 10, 15, 20, 80, 85, 90, 95]);
+    expect(Math.max(...shares.slice(5))).toBe(0);
+  });
+
   it('settles so the caller can stop its frame loop', () => {
     const { track } = drive([fix(0, 0, 0), fix(50, 0, 5)]);
     expect(track.sample(T0 + 60_000)!.moving).toBe(false);

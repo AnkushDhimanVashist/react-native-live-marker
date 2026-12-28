@@ -11,7 +11,9 @@ const COLORS: Record<LiveStatus, string> = {
 export function DefaultVehicle({ status }: { status: LiveStatus }) {
   return (
     <View style={[styles.dot, { backgroundColor: COLORS[status] }]}>
-      <View style={styles.arrow} />
+      <View style={styles.arrow}>
+        <View style={[styles.notch, { borderBottomColor: COLORS[status] }]} />
+      </View>
     </View>
   );
 }
@@ -29,12 +31,25 @@ const styles = StyleSheet.create({
   arrow: {
     width: 0,
     height: 0,
-    marginBottom: 3,
-    borderLeftWidth: 6,
-    borderRightWidth: 6,
-    borderBottomWidth: 13,
+    marginBottom: 4,
+    borderLeftWidth: 7,
+    borderRightWidth: 7,
+    borderBottomWidth: 18,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
     borderBottomColor: 'white',
+  },
+  // Cut out of the back, so the tip can't be mistaken for another corner.
+  notch: {
+    position: 'absolute',
+    top: 13,
+    left: -7,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 7,
+    borderRightWidth: 7,
+    borderBottomWidth: 5,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
   },
 });
