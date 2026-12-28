@@ -1,0 +1,47 @@
+{
+  "name": "react-native-live-marker",
+  "version": "0.1.0",
+  "description": "Smooth live vehicle markers for react-native-maps: route following, GPS clean-up, live/delayed/offline status and a follow camera.",
+  "keywords": [
+    "react-native",
+    "react-native-maps",
+    "marker",
+    "animated-marker",
+    "live-tracking",
+    "vehicle-tracking",
+    "gps",
+    "delivery",
+    "map"
+  ],
+  "license": "MIT",
+  "sideEffects": false,
+  "main": "lib/index.js",
+  "module": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "files": [
+    "lib",
+    "src"
+  ],
+  "scripts": {
+    "build": "rm -rf lib && tsc",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "prepack": "npm run typecheck && npm test && npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18.3.1",
+    "react-native": ">=0.76.0",
+    "react-native-maps": ">=1.20.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-test-renderer": "^19.3.1",
+    "react": "^19.3.0",
+    "react-native": "^0.88.2",
+    "react-native-maps": "^1.29.11",
+    "react-test-renderer": "^19.3.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
