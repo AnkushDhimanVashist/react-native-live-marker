@@ -135,6 +135,14 @@ describe('LiveMarker', () => {
     expect(onReject.mock.lastCall![0]).toBe('out-of-order');
   });
 
+  it('keeps the icon upright on both maps when asked', () => {
+    const east = { ...here(), heading: 90, speed: 10 };
+    for (const provider of [null, 'google'] as const) {
+      render(<LiveMarker position={east} provider={provider} rotateIcon={false}>photo</LiveMarker>);
+      expect(marker().props).toMatchObject({ rotation: 0, flat: false, children: 'photo' });
+    }
+  });
+
   it('rotates the contents on Apple Maps and the marker on Google Maps', () => {
     const position = { ...here(), heading: 90 };
     render(<LiveMarker position={position} mapHeading={30} />);

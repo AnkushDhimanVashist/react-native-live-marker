@@ -37,6 +37,8 @@ export interface LiveMarkerProps extends MarkerProps, TrackOptions {
   route?: readonly LatLng[] | null;
   /** Your own vehicle, drawn pointing north (up). Replaces the default arrow. */
   children?: ReactNode | ((state: { status: LiveStatus }) => ReactNode);
+  /** Set to false to keep the icon upright, for example a person's photo. Default true. */
+  rotateIcon?: boolean;
   /** Pass the same value as MapView's `provider`. iOS needs it to rotate correctly. */
   provider?: 'google' | null;
   /**
@@ -72,6 +74,7 @@ export const LiveMarker = forwardRef<LiveMarkerRef, LiveMarkerProps>(function Li
     position,
     route,
     children,
+    rotateIcon = true,
     provider,
     mapHeading = 0,
     maxFps,
@@ -241,18 +244,20 @@ export const LiveMarker = forwardRef<LiveMarkerRef, LiveMarkerProps>(function Li
   // Apple Maps has no marker rotation, so the contents are rotated instead.
   // Google Maps rotates the marker itself, flat on the map.
   const rotatesNatively = Platform.OS !== 'ios' || provider === 'google';
+  const rotatesContents = rotateIcon && !rotatesNatively && content !== null;
 
   return (
     <Marker
       anchor={CENTER}
-      flat
+      // A flat marker turns with the map, which would tilt an upright icon.
+      flat={rotateIcon}
       {...markerProps}
       ref={marker}
       coordinate={{ latitude: drawn.latitude, longitude: drawn.longitude }}
-      rotation={rotatesNatively ? drawn.heading : 0}
+      rotation={rotateIcon && rotatesNatively ? drawn.heading : 0}
       tracksViewChanges={tracksViewChanges ?? redrawing}
     >
-      {rotatesNatively || content === null ? (
+      {!rotatesContents ? (
         content
       ) : (
         <View

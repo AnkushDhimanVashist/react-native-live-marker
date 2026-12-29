@@ -79,13 +79,21 @@ A parked vehicle must keep sending fixes with new timestamps to stay live.
 
 ### Your own icon
 
-Draw it pointing **up**. It is rotated for you.
+Draw it pointing **up**. It is rotated for you. For a photo or anything else that should stay upright, add `rotateIcon={false}`.
 
 ```tsx
 <LiveMarker position={gpsUpdate}>
   {({ status }) => (
     <Image source={bus} style={{ width: 40, height: 40, opacity: status === 'live' ? 1 : 0.5 }} />
   )}
+</LiveMarker>
+```
+
+Google Maps draws your icon as a picture and stops updating it after a second. If it shows an image from the internet, keep it updating until the image has loaded:
+
+```tsx
+<LiveMarker position={gpsUpdate} rotateIcon={false} tracksViewChanges={!loaded}>
+  <Image source={{ uri: photo }} style={{ width: 40, height: 40 }} onLoadEnd={() => setLoaded(true)} />
 </LiveMarker>
 ```
 
@@ -126,6 +134,7 @@ It also takes any `react-native-maps` `Marker` prop except `coordinate`, `rotati
 | `staleAfter` | `30` | Seconds until "delayed". |
 | `offlineAfter` | 4 × `staleAfter` | Seconds until "offline". |
 | `children` | an arrow | Your icon, or a function given `{ status }`. |
+| `rotateIcon` | `true` | Set to `false` to keep the icon upright. |
 | `provider` | | Pass `"google"` if your `MapView` uses it on iOS. |
 | `mapHeading` | `0` | Map rotation in degrees. See [Apple Maps](#apple-maps). |
 | `maxFps` | `60` | Most moves a second. Lower it to do less work for each vehicle. |
