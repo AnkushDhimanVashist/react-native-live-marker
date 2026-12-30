@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4 (2026-12-30)
+
+- The follow camera now moves smoothly with the vehicle. Before, it moved for under half a second and then rested, once a second.
+
 ## 0.1.3 (2026-12-30)
 
 - Added `rotateIcon`. Set it to `false` to keep a photo or other icon upright while it moves.

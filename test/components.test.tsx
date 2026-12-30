@@ -164,7 +164,8 @@ describe('LiveMarker', () => {
 
 describe('useFollowCamera', () => {
   const animateCamera = vi.fn();
-  const map = { current: { animateCamera } as unknown as MapView };
+  const setCamera = vi.fn();
+  const map = { current: { animateCamera, setCamera } as unknown as MapView };
   let follow: FollowCamera;
   const Harness = () => {
     follow = useFollowCamera(map, { recenterCamera: { zoom: 16 } });
@@ -177,22 +178,56 @@ describe('useFollowCamera', () => {
 
   beforeEach(() => {
     animateCamera.mockClear();
+    setCamera.mockClear();
     render(<Harness />);
     act(() => follow.mapProps.onMapReady());
     move(0);
   });
 
-  it('moves about once a second, and always ends on the final position', () => {
-    for (let i = 1; i <= 100; i++) {
+  /** Drives at a steady speed, one position per frame. */
+  const drive = (frames: number) => {
+    for (let i = 1; i <= frames; i++) {
       advance(16);
       move(i / 1024);
     }
-    expect(animateCamera.mock.calls.length).toBeLessThanOrEqual(3);
+  };
+
+  it('moves ten times a second on iOS, and always ends on the final position', () => {
+    drive(100);
+    // One catch-up of 500 ms, then a move every 100 ms for the other 1.1 seconds.
+    expect(animateCamera.mock.calls.length).toBeGreaterThanOrEqual(9);
+    expect(animateCamera.mock.calls.length).toBeLessThanOrEqual(13);
+    expect(setCamera).not.toHaveBeenCalled();
     advance(1000);
     expect(lastLongitude()).toBe(77.2 + 100 / 1024);
     const calls = animateCamera.mock.calls.length;
     advance(5000);
     expect(animateCamera.mock.calls.length).toBe(calls);
+  });
+
+  it('moves on every frame on Android, without a jump after the catch-up', () => {
+    Platform.OS = 'android';
+    drive(100);
+    expect(animateCamera).toHaveBeenCalledTimes(1);
+    expect(setCamera.mock.calls.length).toBeGreaterThan(60);
+    const longitudes = setCamera.mock.calls.map(([c]) => c.center.longitude);
+    // The catch-up ended where the vehicle was at its start.
+    expect(longitudes[0]).toBeLessThan(77.2 + 5 / 1024);
+    expect(longitudes.every((l, i) => i === 0 || l >= longitudes[i - 1])).toBe(true);
+    advance(3000);
+    expect(setCamera.mock.lastCall![0].center.longitude).toBe(77.2 + 100 / 1024);
+    const calls = setCamera.mock.calls.length;
+    advance(5000);
+    expect(setCamera.mock.calls.length).toBe(calls);
+  });
+
+  it.each(['ios', 'android'] as const)('leaves the map alone during a touch on %s', (os) => {
+    Platform.OS = os;
+    drive(60);
+    act(() => follow.mapProps.onTouchStart(touches(1)));
+    const calls = animateCamera.mock.calls.length + setCamera.mock.calls.length;
+    drive(60);
+    expect(animateCamera.mock.calls.length + setCamera.mock.calls.length).toBe(calls);
   });
 
   it('stops on drag and resumes on recenter', () => {

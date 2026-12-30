@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import type { GestureResponderEvent } from 'react-native';
+import { Platform, type GestureResponderEvent } from 'react-native';
 import type MapView from 'react-native-maps';
 import type { Camera } from 'react-native-maps';
 
@@ -30,10 +30,17 @@ export interface FollowCamera {
   };
 }
 
-const FOLLOW_INTERVAL_MS = 1000;
-/** Shorter than the interval, as Google Maps loads new tiles while the camera rests. */
-const FOLLOW_MOVE_MS = 400;
-const RECENTER_MS = 500;
+/** How long a catch-up takes: the first move, after a pinch, or on recenter. */
+const CATCH_UP_MS = 500;
+/**
+ * Apple Maps drops the user's drag or pinch if the camera jumps on every frame.
+ * Short animated moves at this spacing look just as smooth and leave touch alone.
+ */
+const IOS_STEP_MS = 100;
+/** What is left of a gap after this long is about a third. */
+const EASE_MS = 150;
+/** About a centimetre, in degrees. */
+const CLOSE_ENOUGH = 1e-7;
 
 /** Keeps the map centred on a vehicle until the user drags the map away. */
 export function useFollowCamera(
@@ -46,7 +53,15 @@ export function useFollowCamera(
     following: initiallyFollowing,
     ready: false,
     touches: 0,
-    nextMoveAt: 0,
+    /** The camera is not on the vehicle, so go there smoothly first. */
+    behind: true,
+    /** When the current animated move ends. */
+    busyUntil: 0,
+    /** Where the last animated move is heading. */
+    target: null as LatLng | null,
+    /** From the vehicle to the camera, in degrees. */
+    gap: { latitude: 0, longitude: 0 },
+    movedAt: 0,
     vehicle: null as LatLng | null,
     timer: null as ReturnType<typeof setTimeout> | null,
   }).current;
@@ -61,25 +76,68 @@ export function useFollowCamera(
     [state],
   );
 
-  // Recentring on every frame looks smoother but breaks dragging: on Apple Maps
-  // a camera change that lands just after a finger does cancels the gesture. An
-  // occasional animated move leaves the map free to respond to touches.
+  const catchUp = useCallback(
+    (settings?: Partial<Camera>) => {
+      const { vehicle } = state;
+      if (!vehicle) return;
+      const now = Date.now();
+      state.behind = false;
+      state.busyUntil = now + CATCH_UP_MS;
+      state.movedAt = state.busyUntil;
+      state.target = vehicle;
+      map.current?.animateCamera({ ...settings, center: vehicle }, { duration: CATCH_UP_MS });
+    },
+    [map, state],
+  );
+
   const center = useCallback(() => {
     const { vehicle } = state;
-    // Moving the camera under the user's fingers would fight a pinch zoom.
+    // Moving the camera under the user's fingers would fight their gesture.
     if (!vehicle || !state.ready || !state.following || state.touches > 0) return;
-    const now = Date.now();
-    if (now < state.nextMoveAt) {
-      // Try again later, in case this was the vehicle's last movement.
+    if (state.behind) return catchUp();
+    // Call again later, in case this was the vehicle's last movement.
+    const again = (ms: number) => {
       state.timer ??= setTimeout(() => {
         state.timer = null;
         center();
-      }, state.nextMoveAt - now);
+      }, ms);
+    };
+    const now = Date.now();
+    if (now < state.busyUntil) return again(state.busyUntil - now);
+
+    if (Platform.OS === 'ios') {
+      state.busyUntil = now + IOS_STEP_MS;
+      const { target } = state;
+      if (target?.latitude === vehicle.latitude && target.longitude === vehicle.longitude) return;
+      state.target = vehicle;
+      map.current?.animateCamera({ center: vehicle }, { duration: IOS_STEP_MS });
       return;
     }
-    state.nextMoveAt = now + FOLLOW_INTERVAL_MS;
-    map.current?.animateCamera({ center: vehicle }, { duration: FOLLOW_MOVE_MS });
-  }, [map, state]);
+
+    // The vehicle moved on during the catch-up, so close that gap gradually.
+    if (state.target) {
+      state.gap = {
+        latitude: state.target.latitude - vehicle.latitude,
+        longitude: state.target.longitude - vehicle.longitude,
+      };
+      state.target = null;
+    }
+    const left = Math.exp((state.movedAt - now) / EASE_MS);
+    state.movedAt = now;
+    state.gap.latitude *= left;
+    state.gap.longitude *= left;
+    if (Math.abs(state.gap.latitude) + Math.abs(state.gap.longitude) < CLOSE_ENOUGH) {
+      state.gap = { latitude: 0, longitude: 0 };
+    } else {
+      again(EASE_MS / 10);
+    }
+    map.current?.setCamera({
+      center: {
+        latitude: vehicle.latitude + state.gap.latitude,
+        longitude: vehicle.longitude + state.gap.longitude,
+      },
+    });
+  }, [catchUp, map, state]);
 
   useEffect(
     () => () => {
@@ -102,16 +160,13 @@ export function useFollowCamera(
   const recenter = useCallback(() => {
     follow(true);
     if (!state.vehicle) return;
-    state.nextMoveAt = Date.now() + RECENTER_MS;
-    map.current?.animateCamera(
-      { ...camera.current, center: state.vehicle },
-      { duration: RECENTER_MS },
-    );
-  }, [follow, map, state]);
+    catchUp(camera.current);
+  }, [catchUp, follow, state]);
 
   const mapProps = useMemo(() => {
     const countTouches = (event: GestureResponderEvent) => {
       state.touches = event.nativeEvent.touches.length;
+      state.behind = true;
       // Catch up after a pinch, even if the vehicle is standing still.
       center();
     };
@@ -128,6 +183,8 @@ export function useFollowCamera(
       onTouchEnd: countTouches,
       onTouchCancel: () => {
         state.touches = 0;
+        state.behind = true;
+        center();
       },
     };
   }, [center, follow, state]);

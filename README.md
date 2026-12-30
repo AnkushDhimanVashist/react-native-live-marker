@@ -158,7 +158,7 @@ Updates are ignored as `invalid`, `duplicate`, `out-of-order`, `inaccurate` or `
 
 ## `useFollowCamera(mapRef, options?)`
 
-Returns `following`, `recenter()`, `stop()`, plus `mapProps` for the `MapView` and `onMove` for the `LiveMarker`. Dragging with one finger stops it. Pinching to zoom doesn't. The camera recentres about once a second instead of on every frame, because constant camera changes stop Apple Maps from responding to touch.
+Returns `following`, `recenter()`, `stop()`, plus `mapProps` for the `MapView` and `onMove` for the `LiveMarker`. Dragging with one finger stops it. Pinching to zoom doesn't. The camera moves along with the vehicle, on every frame on Android and ten times a second on iOS, because Apple Maps stops responding to touch if the camera changes on every frame.
 
 Options: `initiallyFollowing` (default `true`) and `recenterCamera`, for example `{ zoom: 16 }`.
 
