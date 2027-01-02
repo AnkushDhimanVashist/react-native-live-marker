@@ -185,6 +185,40 @@ track.status(Date.now()); // 'live' | 'delayed' | 'offline'
 
 Apple Maps can't rotate markers, so the library rotates the icon inside instead. That icon doesn't turn with the map. Either set `rotateEnabled={false}` on the `MapView` or pass the current map heading as `mapHeading`. The `image` and `icon` props can't be rotated there, so use `children`.
 
+### iPhone GPS that stops after an error
+
+If a vehicle goes offline and never comes back, check the phone that sends its location. On iPhone, `watchPositionAsync` in `expo-location` can stop for good after an error. Before 55.1.4, even a short loss of GPS does this. Update if you can, and start watching again after any error:
+
+```ts
+useEffect(() => {
+  let stopped = false;
+  let watch: Location.LocationSubscription | undefined;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+
+  const start = async () => {
+    watch?.remove();
+    try {
+      const next = await Location.watchPositionAsync(options, sendFix, startAgain);
+      if (stopped) next.remove();
+      else watch = next;
+    } catch {
+      startAgain();
+    }
+  };
+  const startAgain = () => {
+    clearTimeout(retry);
+    if (!stopped) retry = setTimeout(start, 5000);
+  };
+  start();
+
+  return () => {
+    stopped = true;
+    clearTimeout(retry);
+    watch?.remove();
+  };
+}, []);
+```
+
 ## Example app
 
 ```sh
