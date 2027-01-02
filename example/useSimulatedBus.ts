@@ -10,7 +10,7 @@ export const ROUTE: LatLng[] = [
   { latitude: 41.88445, longitude: -87.63385 },
 ];
 
-const UPDATE_MS = 4000;
+export const UPDATE_MS = 4000;
 const SPEED = 14; // m/s
 const NOISE = 6; // metres
 const METRES_PER_DEGREE = 111_195;
@@ -24,7 +24,7 @@ const legs = ROUTE.slice(1).map((b, i) => {
 });
 const LAP = legs.reduce((sum, leg) => sum + leg.length, 0);
 
-function fixAt(metres: number, timestamp: number): PositionUpdate {
+export function fixAt(metres: number, timestamp: number): PositionUpdate {
   let left = metres % LAP;
   let leg = legs[0]!;
   for (leg of legs) {

@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import MapView, { Circle, Polyline } from 'react-native-maps';
 import { LiveMarker, useFollowCamera, type LiveStatus } from 'react-native-live-marker';
 
+import { Button } from './Button';
+import { ManyVehicles } from './ManyVehicles';
 import { useMyLocation } from './useMyLocation';
 import { ROUTE, useSimulatedBus } from './useSimulatedBus';
 
@@ -14,6 +16,20 @@ const STATUS_COLOR: Record<LiveStatus, string> = {
 };
 
 export default function App() {
+  const [many, setMany] = useState(false);
+  return (
+    <>
+      {many ? (
+        <ManyVehicles onBack={() => setMany(false)} />
+      ) : (
+        <OneVehicle onMany={() => setMany(true)} />
+      )}
+      <StatusBar style="dark" />
+    </>
+  );
+}
+
+function OneVehicle({ onMany }: { onMany: () => void }) {
   const map = useRef<MapView>(null);
   const bus = useSimulatedBus();
   const follow = useFollowCamera(map);
@@ -108,21 +124,9 @@ export default function App() {
           </>
         )}
         <Button label={realGps ? 'Use simulated bus' : 'Use my location'} onPress={switchSource} />
+        <Button label="Many vehicles" onPress={onMany} />
       </View>
-      <StatusBar style="dark" />
     </View>
-  );
-}
-
-function Button({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-    >
-      <Text style={styles.buttonText}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -148,13 +152,4 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
-  button: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    borderRadius: 22,
-    backgroundColor: 'white',
-  },
-  pressed: { opacity: 0.6 },
-  buttonText: { fontSize: 15, fontWeight: '500', color: '#202124' },
 });
